@@ -7,6 +7,7 @@ use App\Models\Producto;
 use App\Models\LoteInventario;
 use App\Models\Venta;
 use Illuminate\Support\Facades\DB;
+use Carbon\Carbon;
 
 class VentaController extends Controller
 {
@@ -103,4 +104,68 @@ class VentaController extends Controller
             ], 400);
         }
     }
+
+    // === METODO FALTA: Busca el producto en el POS para la pistola lectora ===
+    public function buscarProducto($codigo)
+    {
+        // 1. Buscar si el producto existe
+        $producto = Producto::where('codigo_barras', $codigo)->first();
+
+        if (!$producto) {
+            return response()->json([
+                'encontrado' => false,
+                'mensaje' => 'Producto no registrado en el sistema.'
+            ], 404);
+        }
+
+        // 2. Buscar el lote PEPS más antiguo que tenga mercancía disponible
+        $loteActivo = LoteInventario::where('producto_id', $producto->id)
+            ->where('cantidad_actual', '>', 0)
+            ->orderBy('created_at', 'asc')
+            ->first();
+
+        if (!$loteActivo) {
+            return response()->json([
+                'encontrado' => false,
+                'mensaje' => "El producto '{$producto->nombre}' no tiene stock disponible en ningún lote."
+            ], 400);
+        }
+
+        // 3. Responder en formato JSON limpio para que JavaScript lo agregue a la tabla
+        return response()->json([
+            'encontrado' => true,
+            'id' => $producto->id,
+            'nombre' => $producto->nombre,
+            'codigo_barras' => $producto->codigo_barras,
+            'precio' => $loteActivo->precio_venta,
+            'stock_maximo' => $loteActivo->cantidad_actual
+        ]);
+    }
+
+    // Genera la vista limpia del ticket lista para mandar a la ticketera
+    public function imprimirTicket($id)
+    {
+        // Traer la venta con sus detalles cargando los productos correspondientes
+        $venta = Venta::with('detalles.lote.producto')->findOrFail($id);
+
+        return view('ventas.ticket', compact('venta'));
+    }
+
+public function historialDelDia()
+{
+    // Obtener la fecha de hoy
+    $hoy = Carbon::today();
+
+    // Buscar las ventas de hoy con sus detalles de productos sacados de los lotes PEPS
+    $ventas = Venta::with('detalles.lote.producto')
+        ->whereDate('created_at', $hoy)
+        ->orderBy('created_at', 'desc')
+        ->get();
+
+    // Sumar el total de dinero ingresado hoy
+    $totalDelDia = $ventas->sum('total_pagado');
+
+    //return view('ventas.historial', compact('ventas', $totalDelDia));
+    return view('ventas.historial', compact('ventas', 'totalDelDia'));
+}
 }

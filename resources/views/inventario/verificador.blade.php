@@ -50,6 +50,8 @@
 @stop
 
 @section('js')
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
 <script>
     const inputPistola = document.getElementById('pistola_verificador');
     const pEspera = document.getElementById('pantalla_espera');
@@ -89,7 +91,7 @@
             // Rellenar datos de éxito
             txtNombre.textContent = data.nombre;
             txtPrecio.textContent = `$${parseFloat(data.precio).toFixed(2)}`;
-            txtPrecio.style.color = '#10b981'; // Verde AdminLTE para éxito
+            txtPrecio.style.color = '#10b981'; // Verde para éxito
             
             if (data.con_stock) {
                 txtStock.textContent = "✓ Artículo Disponible";
@@ -98,18 +100,35 @@
                 txtStock.textContent = "⚠️ Sin existencias físicas momentáneamente";
                 txtStock.className = "h4 font-weight-bold text-warning";
             }
-            
-            toastr.success('Precio verificado.');
+
+            // En lugar de toastr, usamos una alerta sutil de SweetAlert que no requiere clics y se borra sola
+            Swal.fire({
+                icon: 'success',
+                title: 'Verificado',
+                position: 'top-end',
+                showConfirmButton: false,
+                timer: 1000,
+                toast: true
+            });
 
         } catch (error) {
-            // Manejar códigos no registrados
+            console.error(error);
+            // Manejar códigos no registrados directamente en la pantalla gigante del pasillo
             txtNombre.textContent = "Código de barras no registrado";
             txtPrecio.textContent = "---";
             txtPrecio.style.color = '#dc3545'; // Rojo para error
             txtStock.textContent = "Por favor, consulte con el administrador.";
             txtStock.className = "h4 font-weight-bold text-danger";
             
-            toastr.error('El producto no existe.');
+            // Notificación sutil de error en la esquina
+            Swal.fire({
+                icon: 'error',
+                title: 'No encontrado',
+                position: 'top-end',
+                showConfirmButton: false,
+                timer: 1500,
+                toast: true
+            });
         }
 
         // Intercambiar pantallas visuales

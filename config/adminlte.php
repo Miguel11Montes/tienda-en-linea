@@ -423,6 +423,11 @@ return [
             'url'  => 'reportes/ganancias',
             'icon' => 'fas fa-chart-line',
         ],
+        [
+            'text' => 'Corte del Día',
+            'route'  => 'ventas.historial',
+            'icon' => 'fas fa-history',
+        ],
     ],
     /*
     |--------------------------------------------------------------------------
